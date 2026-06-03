@@ -1,0 +1,24 @@
+# dotnet-test.yml
+# Runs unit tests and (by default) publishes results back to ADO.
+parameters:
+  - name: projects
+    type: string
+    default: '**/*Tests.csproj'
+  - name: configuration
+    type: string
+    default: Release
+  - name: arguments
+    type: string
+    default: '--no-build --collect "XPlat Code Coverage"'
+  - name: publishTestResults
+    type: boolean
+    default: true
+
+steps:
+  - task: DotNetCoreCLI@2
+    displayName: dotnet test
+    inputs:
+      command: test
+      projects: ${{ parameters.projects }}
+      arguments: '--configuration ${{ parameters.configuration }} ${{ parameters.arguments }}'
+      publishTestResults: ${{ parameters.publishTestResults }}

@@ -1,0 +1,54 @@
+# Example consumer pipeline: builds a Java Maven service into a container image
+# (pushed to ACR via az acr build), then deploys to AKS with kubectl manifests.
+trigger:
+  branches:
+    include:
+      - main
+
+resources:
+  repositories:
+    - repository: appTemplates
+      type: git
+      name: Org/app-pipeline-templates
+      ref: refs/tags/v0.1.0
+
+variables:
+  - name: imageTag
+    value: $(Build.BuildNumber)
+  - name: registryName
+    value: myacrshared
+  - name: imageName
+    value: orders/orders-api
+
+extends:
+  template: stages/app-global.yml@appTemplates
+  parameters:
+    runSbom: true
+    runDast: false
+    stages:
+      - stage: CI
+        displayName: Build, test, package, image push
+        jobs:
+          - template: jobs/java-maven-aks-ci.yml@appTemplates
+            parameters:
+              javaVersion: '17'
+              pomFile: pom.xml
+              runTests: true
+              serviceConnection: sc-azure-dev
+              registryName: $(registryName)
+              imageName: $(imageName)
+              imageTag: $(imageTag)
+              dockerfilePath: src/main/docker/Dockerfile
+
+      - stage: CD_Dev
+        displayName: Deploy to Dev AKS
+        dependsOn: CI
+        jobs:
+          - template: jobs/java-maven-aks-cd.yml@appTemplates
+            parameters:
+              environment: dev-aks
+              kubernetesServiceConnection: aks-dev
+              namespace: orders-dev
+              manifests: 'k8s/overlays/dev/*.yaml'
+              containerRegistry: acr-dev
+              imagePullSecret: orders-acr-pull

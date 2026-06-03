@@ -1,0 +1,53 @@
+# jobs/java-maven-aks-cd.yml
+# Deployment job: applies kubectl manifests from the consumer repo to an AKS namespace.
+# Image must already be pushed to ACR by the CI job.
+# Bind to an ADO Environment for approval gates per environment.
+parameters:
+  - name: jobName
+    type: string
+    default: javaMavenAksCD
+  - name: displayName
+    type: string
+    default: 'Java Maven AKS CD'
+  - name: pool
+    type: object
+    default:
+      vmImage: ubuntu-latest
+  - name: environment
+    type: string
+  - name: dependsOn
+    type: object
+    default: []
+  - name: kubernetesServiceConnection
+    type: string
+  - name: namespace
+    type: string
+    default: default
+  - name: manifests
+    type: string
+  - name: containerRegistry
+    type: string
+    default: ''
+  - name: imagePullSecret
+    type: string
+    default: ''
+
+jobs:
+  - deployment: ${{ parameters.jobName }}
+    displayName: ${{ parameters.displayName }}
+    pool: ${{ parameters.pool }}
+    environment: ${{ parameters.environment }}
+    dependsOn: ${{ parameters.dependsOn }}
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - checkout: self
+
+            - template: ../steps/deploy/aks-kubectl-apply.yml
+              parameters:
+                kubernetesServiceConnection: ${{ parameters.kubernetesServiceConnection }}
+                namespace: ${{ parameters.namespace }}
+                manifests: ${{ parameters.manifests }}
+                containerRegistry: ${{ parameters.containerRegistry }}
+                imagePullSecret: ${{ parameters.imagePullSecret }}

@@ -1,0 +1,34 @@
+# trivy-fs-scan.yml
+# Scans a filesystem path (source tree) for vulnerable dependencies and misconfig.
+parameters:
+  - name: scanPath
+    type: string
+    default: '.'
+  - name: severity
+    type: string
+    default: 'HIGH,CRITICAL'
+  - name: exitCode
+    type: number
+    default: 1
+  - name: ignoreUnfixed
+    type: boolean
+    default: true
+  - name: trivyVersion
+    type: string
+    default: 'v0.50.0'
+
+steps:
+  - script: |
+      set -euo pipefail
+      curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+        | sh -s -- -b /usr/local/bin ${{ parameters.trivyVersion }}
+    displayName: Install Trivy
+
+  - script: |
+      set -euo pipefail
+      args="--severity ${{ parameters.severity }} --exit-code ${{ parameters.exitCode }}"
+      if [[ "${{ parameters.ignoreUnfixed }}" == "True" ]]; then
+        args="$args --ignore-unfixed"
+      fi
+      trivy fs $args ${{ parameters.scanPath }}
+    displayName: Trivy fs scan

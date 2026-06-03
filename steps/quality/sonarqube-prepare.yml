@@ -1,0 +1,27 @@
+# sonarqube-prepare.yml
+# Wires up the SonarQube/SonarCloud session before build. Use Sonar* tasks v7.
+parameters:
+  - name: sonarServiceConnection
+    type: string
+  - name: sonarProjectKey
+    type: string
+  - name: sonarProjectName
+    type: string
+    default: ''
+  - name: scannerMode
+    type: string
+    default: 'CLI'
+  - name: extraProperties
+    type: string
+    default: ''
+
+steps:
+  - task: SonarQubePrepare@7
+    displayName: SonarQube prepare
+    inputs:
+      SonarQube: ${{ parameters.sonarServiceConnection }}
+      scannerMode: ${{ parameters.scannerMode }}
+      configMode: 'manual'
+      cliProjectKey: ${{ parameters.sonarProjectKey }}
+      cliProjectName: ${{ parameters.sonarProjectName }}
+      extraProperties: ${{ parameters.extraProperties }}

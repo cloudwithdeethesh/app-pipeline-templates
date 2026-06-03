@@ -1,0 +1,31 @@
+# semgrep-sast.yml
+# Runs Semgrep against the source tree.
+parameters:
+  - name: workingDirectory
+    type: string
+    default: '$(Build.SourcesDirectory)'
+  - name: config
+    type: string
+    default: 'auto'
+  - name: severity
+    type: string
+    default: 'ERROR'
+  - name: failOnFindings
+    type: boolean
+    default: true
+
+steps:
+  - script: |
+      set -euo pipefail
+      python3 -m pip install --upgrade --quiet semgrep
+    displayName: Install Semgrep
+
+  - script: |
+      set -euo pipefail
+      args="--config ${{ parameters.config }} --severity ${{ parameters.severity }}"
+      if [[ "${{ parameters.failOnFindings }}" != "True" ]]; then
+        args="$args --no-error"
+      fi
+      semgrep scan $args
+    displayName: Semgrep SAST scan
+    workingDirectory: ${{ parameters.workingDirectory }}

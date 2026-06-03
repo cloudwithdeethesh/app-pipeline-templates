@@ -1,0 +1,22 @@
+# maven-test.yml
+# Runs `mvn test` and publishes Surefire JUnit reports.
+parameters:
+  - name: pomFile
+    type: string
+    default: pom.xml
+  - name: options
+    type: string
+    default: '-B'
+  - name: testResultsFiles
+    type: string
+    default: '**/surefire-reports/TEST-*.xml'
+
+steps:
+  - task: Maven@4
+    displayName: mvn test
+    inputs:
+      mavenPomFile: ${{ parameters.pomFile }}
+      goals: 'test'
+      options: ${{ parameters.options }}
+      publishJUnitResults: true
+      testResultsFiles: ${{ parameters.testResultsFiles }}

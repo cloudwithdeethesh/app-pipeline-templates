@@ -1,0 +1,25 @@
+# Example consumer pipeline: builds a .NET Function App and publishes the deployable zip
+# as an ADO pipeline artifact. CD (deploy to a Function App) will be added in the next slice.
+trigger:
+  branches:
+    include:
+      - main
+
+resources:
+  repositories:
+    - repository: appTemplates
+      type: git
+      name: Org/app-pipeline-templates
+      ref: refs/tags/v0.1.0
+
+stages:
+  - stage: CI
+    displayName: Build, test, package
+    jobs:
+      - template: jobs/dotnet-functionapp-ci.yml@appTemplates
+        parameters:
+          dotnetVersion: '8.0.x'
+          solutionPath: 'src/Orders.sln'
+          testProjects: 'tests/**/*Tests.csproj'
+          publishProjects: 'src/Orders.FunctionApp/Orders.FunctionApp.csproj'
+          artifactName: orders-functionapp

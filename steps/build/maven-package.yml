@@ -1,0 +1,19 @@
+# maven-package.yml
+# Runs `mvn package` to produce the deployable artifact (jar/war).
+# Tests are typically already run by maven-test.yml, so default skips them here.
+parameters:
+  - name: pomFile
+    type: string
+    default: pom.xml
+  - name: options
+    type: string
+    default: '-B -DskipTests'
+
+steps:
+  - task: Maven@4
+    displayName: mvn package
+    inputs:
+      mavenPomFile: ${{ parameters.pomFile }}
+      goals: 'package'
+      options: ${{ parameters.options }}
+      publishJUnitResults: false

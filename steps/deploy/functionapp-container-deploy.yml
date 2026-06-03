@@ -1,0 +1,22 @@
+# functionapp-container-deploy.yml
+# Deploys a container image (already pushed to ACR) to a containerised Function App.
+parameters:
+  - name: serviceConnection
+    type: string
+  - name: appName
+    type: string
+  - name: resourceGroup
+    type: string
+    default: ''
+  - name: image
+    type: string
+
+steps:
+  - task: AzureFunctionAppContainer@1
+    displayName: 'Deploy container to ${{ parameters.appName }}'
+    inputs:
+      azureSubscription: ${{ parameters.serviceConnection }}
+      appName: ${{ parameters.appName }}
+      imageName: ${{ parameters.image }}
+      ${{ if ne(parameters.resourceGroup, '') }}:
+        resourceGroupName: ${{ parameters.resourceGroup }}

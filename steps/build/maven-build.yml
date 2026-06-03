@@ -1,0 +1,31 @@
+# maven-build.yml
+# Installs the requested JDK and runs `mvn compile`.
+parameters:
+  - name: pomFile
+    type: string
+    default: pom.xml
+  - name: javaVersion
+    type: string
+    default: '17'
+  - name: javaArchitecture
+    type: string
+    default: x64
+  - name: options
+    type: string
+    default: '-B'
+
+steps:
+  - task: JavaToolInstaller@0
+    displayName: Use Java ${{ parameters.javaVersion }}
+    inputs:
+      versionSpec: ${{ parameters.javaVersion }}
+      jdkArchitectureOption: ${{ parameters.javaArchitecture }}
+      jdkSourceOption: PreInstalled
+
+  - task: Maven@4
+    displayName: mvn compile
+    inputs:
+      mavenPomFile: ${{ parameters.pomFile }}
+      goals: 'compile'
+      options: ${{ parameters.options }}
+      publishJUnitResults: false

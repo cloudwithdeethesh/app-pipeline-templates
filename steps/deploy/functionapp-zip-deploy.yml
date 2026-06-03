@@ -1,0 +1,28 @@
+# functionapp-zip-deploy.yml
+# Deploys a built zip to a Linux Function App.
+parameters:
+  - name: serviceConnection
+    type: string
+  - name: appName
+    type: string
+  - name: resourceGroup
+    type: string
+    default: ''
+  - name: package
+    type: string
+  - name: appSettings
+    type: string
+    default: ''
+
+steps:
+  - task: AzureFunctionApp@2
+    displayName: 'Deploy zip to ${{ parameters.appName }}'
+    inputs:
+      azureSubscription: ${{ parameters.serviceConnection }}
+      appType: functionAppLinux
+      appName: ${{ parameters.appName }}
+      package: ${{ parameters.package }}
+      ${{ if ne(parameters.resourceGroup, '') }}:
+        resourceGroupName: ${{ parameters.resourceGroup }}
+      ${{ if ne(parameters.appSettings, '') }}:
+        appSettings: ${{ parameters.appSettings }}

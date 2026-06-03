@@ -1,0 +1,13 @@
+# sonarqube-publish.yml
+# Publishes the quality gate result. Fails the build if the gate is not met
+# (when configured on the Sonar server).
+parameters:
+  - name: pollingTimeoutSec
+    type: number
+    default: 300
+
+steps:
+  - task: SonarQubePublish@7
+    displayName: SonarQube publish quality gate
+    inputs:
+      pollingTimeoutSec: ${{ parameters.pollingTimeoutSec }}

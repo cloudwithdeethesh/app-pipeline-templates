@@ -1,0 +1,32 @@
+# generate-sbom.yml
+# Generates an SPDX SBOM from a directory using Syft and publishes it as an artifact.
+parameters:
+  - name: scanPath
+    type: string
+    default: '.'
+  - name: outputFile
+    type: string
+    default: '$(Build.ArtifactStagingDirectory)/sbom.spdx.json'
+  - name: format
+    type: string
+    default: 'spdx-json'
+  - name: artifactName
+    type: string
+    default: sbom
+
+steps:
+  - script: |
+      set -euo pipefail
+      curl -sfL https://raw.githubusercontent.com/anchore/syft/main/install.sh \
+        | sh -s -- -b /usr/local/bin
+    displayName: Install Syft
+
+  - script: |
+      set -euo pipefail
+      mkdir -p "$(dirname ${{ parameters.outputFile }})"
+      syft ${{ parameters.scanPath }} -o ${{ parameters.format }}=${{ parameters.outputFile }}
+    displayName: Generate SBOM
+
+  - publish: ${{ parameters.outputFile }}
+    artifact: ${{ parameters.artifactName }}
+    displayName: Publish SBOM artifact

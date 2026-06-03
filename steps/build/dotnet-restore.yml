@@ -1,0 +1,27 @@
+# dotnet-restore.yml
+# Restores NuGet packages for the given projects.
+parameters:
+  - name: projects
+    type: string
+    default: '**/*.csproj'
+  - name: feedsToUse
+    type: string
+    default: select
+  - name: vstsFeed
+    type: string
+    default: ''
+  - name: nugetConfigPath
+    type: string
+    default: ''
+
+steps:
+  - task: DotNetCoreCLI@2
+    displayName: dotnet restore
+    inputs:
+      command: restore
+      projects: ${{ parameters.projects }}
+      feedsToUse: ${{ parameters.feedsToUse }}
+      ${{ if ne(parameters.vstsFeed, '') }}:
+        vstsFeed: ${{ parameters.vstsFeed }}
+      ${{ if ne(parameters.nugetConfigPath, '') }}:
+        nugetConfigPath: ${{ parameters.nugetConfigPath }}

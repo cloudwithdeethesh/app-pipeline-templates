@@ -1,0 +1,20 @@
+# dotnet-build.yml
+# Compiles the given projects. Assumes restore has run earlier in the same job.
+parameters:
+  - name: projects
+    type: string
+    default: '**/*.csproj'
+  - name: configuration
+    type: string
+    default: Release
+  - name: arguments
+    type: string
+    default: '--no-restore'
+
+steps:
+  - task: DotNetCoreCLI@2
+    displayName: dotnet build (${{ parameters.configuration }})
+    inputs:
+      command: build
+      projects: ${{ parameters.projects }}
+      arguments: '--configuration ${{ parameters.configuration }} ${{ parameters.arguments }}'

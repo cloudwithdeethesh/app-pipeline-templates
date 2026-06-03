@@ -1,0 +1,41 @@
+# acr-build.yml
+# Server-side image build via `az acr build` — builds and pushes to ACR in one step,
+# no Docker daemon needed on the agent.
+parameters:
+  - name: serviceConnection
+    type: string
+  - name: registryName
+    type: string
+  - name: imageName
+    type: string
+  - name: imageTag
+    type: string
+  - name: dockerfilePath
+    type: string
+    default: Dockerfile
+  - name: contextPath
+    type: string
+    default: '.'
+  - name: extraTags
+    type: object
+    default: []
+
+steps:
+  - task: AzureCLI@2
+    displayName: 'az acr build ${{ parameters.imageName }}:${{ parameters.imageTag }}'
+    inputs:
+      azureSubscription: ${{ parameters.serviceConnection }}
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -euo pipefail
+
+        image_args="--image ${{ parameters.imageName }}:${{ parameters.imageTag }}"
+        ${{ each tag in parameters.extraTags }}:
+        image_args="$image_args --image ${{ parameters.imageName }}:${{ tag }}"
+
+        az acr build \
+          --registry ${{ parameters.registryName }} \
+          $image_args \
+          --file ${{ parameters.dockerfilePath }} \
+          ${{ parameters.contextPath }}

@@ -1,0 +1,33 @@
+# trivy-image-scan.yml
+# Scans a container image (in a registry) for known CVEs.
+parameters:
+  - name: image
+    type: string
+  - name: severity
+    type: string
+    default: 'HIGH,CRITICAL'
+  - name: exitCode
+    type: number
+    default: 1
+  - name: ignoreUnfixed
+    type: boolean
+    default: true
+  - name: trivyVersion
+    type: string
+    default: 'v0.50.0'
+
+steps:
+  - script: |
+      set -euo pipefail
+      curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+        | sh -s -- -b /usr/local/bin ${{ parameters.trivyVersion }}
+    displayName: Install Trivy
+
+  - script: |
+      set -euo pipefail
+      args="--severity ${{ parameters.severity }} --exit-code ${{ parameters.exitCode }}"
+      if [[ "${{ parameters.ignoreUnfixed }}" == "True" ]]; then
+        args="$args --ignore-unfixed"
+      fi
+      trivy image $args ${{ parameters.image }}
+    displayName: Trivy image scan ${{ parameters.image }}

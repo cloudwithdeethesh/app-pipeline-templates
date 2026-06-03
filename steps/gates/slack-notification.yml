@@ -1,0 +1,23 @@
+# slack-notification.yml
+# Posts a JSON payload to a Slack incoming webhook.
+# Pass the webhook URL via a secret variable, e.g. webhookUrl: $(slackWebhookUrl).
+parameters:
+  - name: webhookUrl
+    type: string
+  - name: text
+    type: string
+  - name: condition
+    type: string
+    default: succeededOrFailed()
+
+steps:
+  - script: |
+      set -euo pipefail
+      payload=$(jq -nc \
+        --arg text "${{ parameters.text }}" \
+        '{text: $text}')
+      curl -sSL -X POST -H 'Content-Type: application/json' \
+        --data "$payload" \
+        ${{ parameters.webhookUrl }}
+    displayName: Slack notification
+    condition: ${{ parameters.condition }}

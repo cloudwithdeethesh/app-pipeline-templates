@@ -1,0 +1,44 @@
+# dast-zap.yml
+# Runs OWASP ZAP against a deployed target URL.
+# Exit codes: 0 (clean), 1 (warnings), 2+ (failures). failOnHighRisk maps 2+ to job failure.
+parameters:
+  - name: targetUrl
+    type: string
+  - name: zapImage
+    type: string
+    default: 'ghcr.io/zaproxy/zaproxy:stable'
+  - name: scanType
+    type: string
+    default: 'baseline'
+  - name: failOnHighRisk
+    type: boolean
+    default: true
+  - name: reportName
+    type: string
+    default: 'zap-report.html'
+
+steps:
+  - script: |
+      set -uo pipefail
+      mkdir -p $(Pipeline.Workspace)/zap-reports
+      docker pull ${{ parameters.zapImage }}
+
+      set +e
+      docker run --rm \
+        -v $(Pipeline.Workspace)/zap-reports:/zap/wrk:rw \
+        --user $(id -u):$(id -g) \
+        ${{ parameters.zapImage }} \
+        zap-${{ parameters.scanType }}.py -t ${{ parameters.targetUrl }} -r ${{ parameters.reportName }}
+      rc=$?
+      set -e
+
+      echo "ZAP exit code: $rc"
+      if [[ "${{ parameters.failOnHighRisk }}" == "True" && $rc -ge 2 ]]; then
+        exit $rc
+      fi
+    displayName: OWASP ZAP ${{ parameters.scanType }} scan
+
+  - publish: $(Pipeline.Workspace)/zap-reports
+    artifact: zap-reports
+    displayName: Publish ZAP report
+    condition: always()

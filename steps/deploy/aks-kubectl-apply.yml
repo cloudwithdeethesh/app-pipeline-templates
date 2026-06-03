@@ -1,0 +1,39 @@
+# aks-kubectl-apply.yml
+# Applies plain Kubernetes manifests to an AKS namespace.
+# Manifests are expected to live in the consumer repo (e.g. `k8s/overlays/dev/*.yaml`).
+parameters:
+  - name: kubernetesServiceConnection
+    type: string
+  - name: namespace
+    type: string
+    default: default
+  - name: manifests
+    type: string
+  - name: containerRegistry
+    type: string
+    default: ''
+  - name: imagePullSecret
+    type: string
+    default: ''
+
+steps:
+  - ${{ if and(ne(parameters.containerRegistry, ''), ne(parameters.imagePullSecret, '')) }}:
+      - task: KubernetesManifest@1
+        displayName: 'Create imagePullSecret ${{ parameters.imagePullSecret }}'
+        inputs:
+          action: createSecret
+          kubernetesServiceConnection: ${{ parameters.kubernetesServiceConnection }}
+          namespace: ${{ parameters.namespace }}
+          secretType: dockerRegistry
+          secretName: ${{ parameters.imagePullSecret }}
+          dockerRegistryEndpoint: ${{ parameters.containerRegistry }}
+
+  - task: KubernetesManifest@1
+    displayName: 'kubectl apply -n ${{ parameters.namespace }}'
+    inputs:
+      action: deploy
+      kubernetesServiceConnection: ${{ parameters.kubernetesServiceConnection }}
+      namespace: ${{ parameters.namespace }}
+      manifests: ${{ parameters.manifests }}
+      ${{ if ne(parameters.imagePullSecret, '') }}:
+        imagePullSecrets: ${{ parameters.imagePullSecret }}

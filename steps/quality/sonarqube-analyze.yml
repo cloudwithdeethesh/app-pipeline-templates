@@ -1,0 +1,7 @@
+# sonarqube-analyze.yml
+# Runs the analyzer after the build step. Pair with sonarqube-prepare.yml + sonarqube-publish.yml.
+parameters: []
+
+steps:
+  - task: SonarQubeAnalyze@7
+    displayName: SonarQube analyze

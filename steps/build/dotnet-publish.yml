@@ -1,0 +1,28 @@
+# dotnet-publish.yml
+# Publishes a Function App project to a folder, then zips it for AzureFunctionApp deployment.
+parameters:
+  - name: projects
+    type: string
+  - name: configuration
+    type: string
+    default: Release
+  - name: outputDirectory
+    type: string
+    default: $(Build.ArtifactStagingDirectory)/publish
+  - name: zipAfterPublish
+    type: boolean
+    default: true
+  - name: arguments
+    type: string
+    default: '--no-build'
+
+steps:
+  - task: DotNetCoreCLI@2
+    displayName: dotnet publish
+    inputs:
+      command: publish
+      projects: ${{ parameters.projects }}
+      publishWebProjects: false
+      arguments: '--configuration ${{ parameters.configuration }} --output ${{ parameters.outputDirectory }} ${{ parameters.arguments }}'
+      zipAfterPublish: ${{ parameters.zipAfterPublish }}
+      modifyOutputPath: false

@@ -1,0 +1,54 @@
+# jobs/dotnet-functionapp-cd.yml
+# Deployment job: downloads the CI artifact and zip-deploys it to a Linux Function App.
+# Bind to an ADO Environment for approval gates per environment.
+parameters:
+  - name: jobName
+    type: string
+    default: dotnetFunctionAppCD
+  - name: displayName
+    type: string
+    default: '.NET Function App CD'
+  - name: pool
+    type: object
+    default:
+      vmImage: ubuntu-latest
+  - name: environment
+    type: string
+  - name: dependsOn
+    type: object
+    default: []
+  - name: serviceConnection
+    type: string
+  - name: appName
+    type: string
+  - name: resourceGroup
+    type: string
+    default: ''
+  - name: artifactName
+    type: string
+    default: functionapp
+  - name: appSettings
+    type: string
+    default: ''
+
+jobs:
+  - deployment: ${{ parameters.jobName }}
+    displayName: ${{ parameters.displayName }}
+    pool: ${{ parameters.pool }}
+    environment: ${{ parameters.environment }}
+    dependsOn: ${{ parameters.dependsOn }}
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - download: current
+              artifact: ${{ parameters.artifactName }}
+              displayName: Download ${{ parameters.artifactName }}
+
+            - template: ../steps/deploy/functionapp-zip-deploy.yml
+              parameters:
+                serviceConnection: ${{ parameters.serviceConnection }}
+                appName: ${{ parameters.appName }}
+                resourceGroup: ${{ parameters.resourceGroup }}
+                package: $(Pipeline.Workspace)/${{ parameters.artifactName }}/*.zip
+                appSettings: ${{ parameters.appSettings }}

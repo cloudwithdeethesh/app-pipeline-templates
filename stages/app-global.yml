@@ -1,0 +1,55 @@
+# stages/app-global.yml
+# Wraps consumer stages and optionally appends SBOM + DAST stages at the end.
+# Follow-on stages depend on the previous stage by default (ADO YAML behaviour).
+#
+# Consume via `extends:`. See examples/java-maven-aks-consumer-pipeline.yml.
+parameters:
+  - name: stages
+    type: stageList
+  - name: runSbom
+    type: boolean
+    default: false
+  - name: sbomScanPath
+    type: string
+    default: '.'
+  - name: runDast
+    type: boolean
+    default: false
+  - name: dastTargetUrl
+    type: string
+    default: ''
+  - name: pool
+    type: object
+    default:
+      vmImage: ubuntu-latest
+
+stages:
+  - ${{ each stage in parameters.stages }}:
+      - ${{ stage }}
+
+  - ${{ if eq(parameters.runSbom, true) }}:
+      - stage: SBOM
+        displayName: 'Security: SBOM'
+        condition: succeeded()
+        jobs:
+          - job: sbom
+            displayName: Generate SBOM
+            pool: ${{ parameters.pool }}
+            steps:
+              - checkout: self
+              - template: ../steps/security/generate-sbom.yml
+                parameters:
+                  scanPath: ${{ parameters.sbomScanPath }}
+
+  - ${{ if eq(parameters.runDast, true) }}:
+      - stage: DAST
+        displayName: 'Security: DAST'
+        condition: succeeded()
+        jobs:
+          - job: dast
+            displayName: OWASP ZAP scan
+            pool: ${{ parameters.pool }}
+            steps:
+              - template: ../steps/security/dast-zap.yml
+                parameters:
+                  targetUrl: ${{ parameters.dastTargetUrl }}

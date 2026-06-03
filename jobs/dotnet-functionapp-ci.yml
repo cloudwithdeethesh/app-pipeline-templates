@@ -1,0 +1,72 @@
+# jobs/dotnet-functionapp-ci.yml
+# CI job for a .NET Function App: restore -> build -> test -> publish -> zip artifact.
+# The published artifact is consumed by a downstream CD job (deployment).
+parameters:
+  - name: jobName
+    type: string
+    default: dotnetFunctionAppCI
+  - name: displayName
+    type: string
+    default: '.NET Function App CI'
+  - name: pool
+    type: object
+    default:
+      vmImage: ubuntu-latest
+  - name: dotnetVersion
+    type: string
+    default: '8.0.x'
+  - name: solutionPath
+    type: string
+    default: '**/*.sln'
+  - name: testProjects
+    type: string
+    default: '**/*Tests.csproj'
+  - name: publishProjects
+    type: string
+  - name: configuration
+    type: string
+    default: Release
+  - name: artifactName
+    type: string
+    default: functionapp
+  - name: runTests
+    type: boolean
+    default: true
+
+jobs:
+  - job: ${{ parameters.jobName }}
+    displayName: ${{ parameters.displayName }}
+    pool: ${{ parameters.pool }}
+    steps:
+      - checkout: self
+
+      - task: UseDotNet@2
+        displayName: Use .NET SDK ${{ parameters.dotnetVersion }}
+        inputs:
+          packageType: sdk
+          version: ${{ parameters.dotnetVersion }}
+
+      - template: ../steps/build/dotnet-restore.yml
+        parameters:
+          projects: ${{ parameters.solutionPath }}
+
+      - template: ../steps/build/dotnet-build.yml
+        parameters:
+          projects: ${{ parameters.solutionPath }}
+          configuration: ${{ parameters.configuration }}
+
+      - ${{ if eq(parameters.runTests, true) }}:
+          - template: ../steps/build/dotnet-test.yml
+            parameters:
+              projects: ${{ parameters.testProjects }}
+              configuration: ${{ parameters.configuration }}
+
+      - template: ../steps/build/dotnet-publish.yml
+        parameters:
+          projects: ${{ parameters.publishProjects }}
+          configuration: ${{ parameters.configuration }}
+          outputDirectory: $(Build.ArtifactStagingDirectory)/${{ parameters.artifactName }}
+
+      - publish: $(Build.ArtifactStagingDirectory)/${{ parameters.artifactName }}
+        artifact: ${{ parameters.artifactName }}
+        displayName: Publish ${{ parameters.artifactName }} artifact

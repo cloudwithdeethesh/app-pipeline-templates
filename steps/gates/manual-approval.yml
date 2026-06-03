@@ -1,0 +1,22 @@
+# manual-approval.yml
+# Manual validation gate (agentless / standard jobs only).
+# For deployment jobs, prefer ADO Environment approvals (configured in the UI).
+parameters:
+  - name: timeoutInMinutes
+    type: number
+    default: 1440
+  - name: notifyUsers
+    type: string
+    default: ''
+  - name: instructions
+    type: string
+    default: 'Please review and approve to continue.'
+
+steps:
+  - task: ManualValidation@1
+    displayName: Manual approval
+    timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+    inputs:
+      notifyUsers: ${{ parameters.notifyUsers }}
+      instructions: ${{ parameters.instructions }}
+      onTimeout: reject
