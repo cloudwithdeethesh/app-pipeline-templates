@@ -1,5 +1,10 @@
 # functionapp-zip-deploy.yml
 # Deploys a built zip to a Linux Function App.
+#
+# Inputs may be passed as literals OR as $(...) runtime macros sourced from a
+# variable group. resourceGroupName and appSettings are always emitted; the
+# AzureFunctionApp@2 task treats empty values as no-ops (auto-resolves RG from
+# appName; leaves app settings unchanged).
 parameters:
   - name: serviceConnection
     type: string
@@ -22,7 +27,5 @@ steps:
       appType: functionAppLinux
       appName: ${{ parameters.appName }}
       package: ${{ parameters.package }}
-      ${{ if ne(parameters.resourceGroup, '') }}:
-        resourceGroupName: ${{ parameters.resourceGroup }}
-      ${{ if ne(parameters.appSettings, '') }}:
-        appSettings: ${{ parameters.appSettings }}
+      resourceGroupName: ${{ parameters.resourceGroup }}
+      appSettings: ${{ parameters.appSettings }}
