@@ -1,6 +1,10 @@
 # aks-kubectl-apply.yml
 # Applies plain Kubernetes manifests to an AKS namespace.
 # Manifests are expected to live in the consumer repo (e.g. `k8s/overlays/dev/*.yaml`).
+#
+# Inputs may be passed as literals OR as $(...) runtime macros sourced from a
+# variable group — the skip-when-empty checks below run at runtime, not compile
+# time, so an unset var-group value behaves the same as an empty literal.
 parameters:
   - name: kubernetesServiceConnection
     type: string
@@ -17,16 +21,16 @@ parameters:
     default: ''
 
 steps:
-  - ${{ if and(ne(parameters.containerRegistry, ''), ne(parameters.imagePullSecret, '')) }}:
-      - task: KubernetesManifest@1
-        displayName: 'Create imagePullSecret ${{ parameters.imagePullSecret }}'
-        inputs:
-          action: createSecret
-          kubernetesServiceConnection: ${{ parameters.kubernetesServiceConnection }}
-          namespace: ${{ parameters.namespace }}
-          secretType: dockerRegistry
-          secretName: ${{ parameters.imagePullSecret }}
-          dockerRegistryEndpoint: ${{ parameters.containerRegistry }}
+  - task: KubernetesManifest@1
+    displayName: 'Create imagePullSecret ${{ parameters.imagePullSecret }}'
+    condition: and(succeeded(), ne('${{ parameters.containerRegistry }}', ''), ne('${{ parameters.imagePullSecret }}', ''))
+    inputs:
+      action: createSecret
+      kubernetesServiceConnection: ${{ parameters.kubernetesServiceConnection }}
+      namespace: ${{ parameters.namespace }}
+      secretType: dockerRegistry
+      secretName: ${{ parameters.imagePullSecret }}
+      dockerRegistryEndpoint: ${{ parameters.containerRegistry }}
 
   - task: KubernetesManifest@1
     displayName: 'kubectl apply -n ${{ parameters.namespace }}'
@@ -35,5 +39,4 @@ steps:
       kubernetesServiceConnection: ${{ parameters.kubernetesServiceConnection }}
       namespace: ${{ parameters.namespace }}
       manifests: ${{ parameters.manifests }}
-      ${{ if ne(parameters.imagePullSecret, '') }}:
-        imagePullSecrets: ${{ parameters.imagePullSecret }}
+      imagePullSecrets: ${{ parameters.imagePullSecret }}

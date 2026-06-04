@@ -1,5 +1,11 @@
 # Example consumer pipeline: builds a Java Maven service into a container image
 # (pushed to ACR via az acr build), then deploys to AKS with kubectl manifests.
+#
+# Variable groups carry per-env wiring (service connections, namespaces, ACR
+# names). Each stage loads only its own group, so dev creds never leak into
+# sit/prod. Expected keys in each group:
+#   vg-orders-shared : registryName, imageName, serviceConnection (build-time ACR push)
+#   vg-orders-<env>  : kubernetesServiceConnection, namespace, containerRegistry, imagePullSecret
 trigger:
   branches:
     include:
@@ -15,10 +21,6 @@ resources:
 variables:
   - name: imageTag
     value: $(Build.BuildNumber)
-  - name: registryName
-    value: myacrshared
-  - name: imageName
-    value: orders/orders-api
 
 extends:
   template: stages/app-global.yml@appTemplates
@@ -28,13 +30,15 @@ extends:
     stages:
       - stage: CI
         displayName: Build, test, package, image push
+        variables:
+          - group: vg-orders-shared
         jobs:
           - template: jobs/java-maven-aks-ci.yml@appTemplates
             parameters:
               javaVersion: '17'
               pomFile: pom.xml
               runTests: true
-              serviceConnection: sc-azure-dev
+              serviceConnection: $(serviceConnection)
               registryName: $(registryName)
               imageName: $(imageName)
               imageTag: $(imageTag)
@@ -43,12 +47,29 @@ extends:
       - stage: CD_Dev
         displayName: Deploy to Dev AKS
         dependsOn: CI
+        variables:
+          - group: vg-orders-dev
         jobs:
           - template: jobs/java-maven-aks-cd.yml@appTemplates
             parameters:
-              environment: dev-aks
-              kubernetesServiceConnection: aks-dev
-              namespace: orders-dev
+              environment: orders-dev      # ADO Environment name — compile-time, drives approval gates
+              kubernetesServiceConnection: $(kubernetesServiceConnection)
+              namespace: $(namespace)
               manifests: 'k8s/overlays/dev/*.yaml'
-              containerRegistry: acr-dev
-              imagePullSecret: orders-acr-pull
+              containerRegistry: $(containerRegistry)
+              imagePullSecret: $(imagePullSecret)
+
+      - stage: CD_Sit
+        displayName: Deploy to SIT AKS
+        dependsOn: CD_Dev
+        variables:
+          - group: vg-orders-sit
+        jobs:
+          - template: jobs/java-maven-aks-cd.yml@appTemplates
+            parameters:
+              environment: orders-sit
+              kubernetesServiceConnection: $(kubernetesServiceConnection)
+              namespace: $(namespace)
+              manifests: 'k8s/overlays/sit/*.yaml'
+              containerRegistry: $(containerRegistry)
+              imagePullSecret: $(imagePullSecret)
